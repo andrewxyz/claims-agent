@@ -3,7 +3,6 @@ package com.example.claims.controller;
 import java.util.Set;
 
 import com.example.claims.model.AgentResult;
-import com.example.claims.model.DocumentType;
 import com.example.claims.service.ClaimsAgent;
 
 import org.springframework.http.HttpStatus;
@@ -19,9 +18,6 @@ public class ClaimController {
 
     public ClaimController(ClaimsAgent agent) {
         this.agent = agent;
-    }
-
-    public record ClaimRequest(String text, Set<DocumentType> documents) {
     }
 
     @PostMapping("/claims")

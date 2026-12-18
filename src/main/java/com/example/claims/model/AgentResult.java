@@ -7,8 +7,5 @@ import java.util.List;
  * unverifiedSummary and draftMessage are written by the model, so a person must check them against the facts.
  */
 public record AgentResult(ReviewStatus status, ClaimFacts facts, String unverifiedSummary, String draftMessage,
-        List<Step> trace, double seconds) {
-
-    public record Step(int number, String tool, String arguments, String result, double modelSeconds) {
-    }
+        List<AgentStep> trace, double seconds) {
 }

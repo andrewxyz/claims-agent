@@ -5,12 +5,15 @@ All in `src/main/java/com/example/claims/`, grouped by layer:
 ```
 com.example.claims
 ├── ClaimsAgentApplication     starts the app, and stays here so Spring finds every package below
-├── controller                 ClaimController
-├── service                    ClaimsAgent, ClaimTools, DateReader
+├── controller                 ClaimController, ClaimRequest
+├── service                    ClaimsAgent, ClaimTools, Review, DateReader
 ├── repository                 PolicyRepository
-├── model                      Policy, ClaimFacts, AgentResult, DocumentType, ReviewStatus
-└── runner                     DemoRunner, EvalRunner
+├── model                      Policy, PolicyStatus, ClaimFacts, AgentResult, AgentStep, DocumentType, ReviewStatus
+└── runner                     DemoRunner, DemoSample, EvalRunner, EvalCase
 ```
+
+Each file holds one type. Small types that only one class uses, such as `Review`, `DemoSample` and `EvalCase`, are
+package-private, so nothing outside their package can use them.
 
 `controller` and `runner` call `service`, and `service` calls `repository`. `model` holds plain data that every layer
 can use, and depends on none of them. The tests use the same packages.
@@ -19,9 +22,9 @@ can use, and depends on none of them. The tests use the same packages.
 |---|---|
 | `ClaimsAgent` | Model + Loop + Limits (step limit) |
 | `ClaimTools` | Tools + Limits (rules) |
-| `DateReader`, `PolicyRepository`, `Policy`, `DocumentType` | Used by the tools |
-| `ReviewStatus`, `ClaimFacts`, `AgentResult` | Limits (what can come out) |
-| `ClaimsAgentApplication`, `ClaimController`, `DemoRunner`, `EvalRunner` | Ways to start it (not part of the agent) |
+| `DateReader`, `PolicyRepository`, `Policy`, `PolicyStatus`, `DocumentType`, `Review` | Used by the tools |
+| `ReviewStatus`, `ClaimFacts`, `AgentResult`, `AgentStep` | Limits (what can come out) |
+| `ClaimsAgentApplication`, `ClaimController`, `ClaimRequest`, `DemoRunner`, `DemoSample`, `EvalRunner`, `EvalCase` | Ways to start it (not part of the agent) |
 
 **Suggested reading order:** `ClaimsAgent`, `ClaimTools`, `DateReader`, `EvalRunner`.
 
@@ -50,6 +53,19 @@ One object is created per claim, so it also remembers what has been checked for 
 
 `REQUIRED_DOCUMENTS` is the business rule: collision needs photos and a police report, theft needs a police report
 and vehicle registration, windscreen needs photos. These rules are made up.
+
+The tools save what they find in fields, which start as `null` and fill in as each tool runs. `ClaimsAgent` reads
+them afterwards through package-private methods, so only the `service` package can see them:
+
+| Method | Returns |
+|---|---|
+| `getPolicyNumber()`, `getPolicyStatus()`, `getIncidentDate()` | Set by `checkPolicy` |
+| `getClaimType()`, `getMissingDocuments()` | Set by `checkDocuments` |
+| `getUploaded()` | The upload list given when `ClaimTools` was created |
+| `review()` | The accepted status and summary, as a `Review`. Empty until `submitForReview` succeeds |
+| `draft()` | The saved customer message. Empty until `draftMessage` runs |
+
+None of these have `@Tool`, so Qwen can't call them.
 
 ### DateReader.java
 Converts "12 December 2026", "Dec 1, 2026", "3rd of November 2026", "1 Desember 2026" or "2026-12-01" into a date.
@@ -83,6 +99,9 @@ The kinds of file a customer can upload. It comes from the request, not from Qwe
 It ends when `submitForReview` succeeds or the step limit is reached. At the limit, `status` is `null`, so treat that
 as "a person must look at this".
 
+Then `handle()` builds the `ClaimFacts` from the `ClaimTools` getters and returns them, with the review, the draft and
+the trace, as an `AgentResult`.
+
 ## Pillar 4: Limits (stop it going wrong)
 
 | Limit | Where |
@@ -101,6 +120,9 @@ The only possible outcomes: `READY_FOR_OFFICER`, `WAITING_FOR_DOCUMENTS`, `POLIC
 ### ClaimFacts.java
 Facts recorded by Java, kept apart from Qwen's text. **Know its limit:** Qwen still reads the policy number and claim
 type from the claim. If the claim type is wrong, `missingDocuments` is wrong too.
+
+To add a fact, add a field to this record, a field and a getter to `ClaimTools`, and the getter call where
+`ClaimsAgent.handle()` creates the record.
 
 ### AgentResult.java
 What the officer gets. `unverifiedSummary` and `draftMessage` are Qwen's words and need checking against `facts`.

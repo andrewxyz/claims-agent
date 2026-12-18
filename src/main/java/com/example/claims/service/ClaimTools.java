@@ -9,10 +9,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import com.example.claims.model.ClaimFacts;
-import com.example.claims.model.ClaimFacts.PolicyStatus;
 import com.example.claims.model.DocumentType;
 import com.example.claims.model.Policy;
+import com.example.claims.model.PolicyStatus;
 import com.example.claims.model.ReviewStatus;
 import com.example.claims.repository.PolicyRepository;
 
@@ -40,9 +39,6 @@ public class ClaimTools {
     private List<DocumentType> missingDocuments; // null until checked
     private String draft;
     private Review review;
-
-    public record Review(ReviewStatus status, String summary) {
-    }
 
     public ClaimTools(PolicyRepository policies, String claimText, Set<DocumentType> uploaded) {
         this.policies = policies;
@@ -144,8 +140,28 @@ public class ClaimTools {
         return "SUBMITTED";
     }
 
-    ClaimFacts facts() {
-        return new ClaimFacts(policyNumber, policyStatus, incidentDate, claimType, uploaded, missingDocuments);
+    String getPolicyNumber() {
+        return policyNumber;
+    }
+
+    PolicyStatus getPolicyStatus() {
+        return policyStatus;
+    }
+
+    LocalDate getIncidentDate() {
+        return incidentDate;
+    }
+
+    String getClaimType() {
+        return claimType;
+    }
+
+    Set<DocumentType> getUploaded() {
+        return uploaded;
+    }
+
+    List<DocumentType> getMissingDocuments() {
+        return missingDocuments;
     }
 
     Optional<Review> review() {

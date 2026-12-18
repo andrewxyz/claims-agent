@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import com.example.claims.model.PolicyClause;
+
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.vectorstore.SearchRequest;
@@ -20,9 +22,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class PolicyClauseIndex {
 
-    public record Clause(String number, String text, double score) {
-    }
-
     private final EmbeddingModel embeddingModel;
     private SimpleVectorStore store;
 
@@ -30,14 +29,14 @@ public class PolicyClauseIndex {
         this.embeddingModel = embeddingModel;
     }
 
-    public synchronized List<Clause> search(String question, int topK) {
+    public synchronized List<PolicyClause> search(String question, int topK) {
         if (store == null) {
             SimpleVectorStore fresh = SimpleVectorStore.builder(embeddingModel).build();
             fresh.add(readClauses());
             store = fresh;
         }
         return store.similaritySearch(SearchRequest.builder().query(question).topK(topK).build()).stream()
-                .map(d -> new Clause((String) d.getMetadata().get("clause"), d.getText(),
+                .map(d -> new PolicyClause((String) d.getMetadata().get("clause"), d.getText(),
                         d.getScore() == null ? 0 : d.getScore()))
                 .toList();
     }

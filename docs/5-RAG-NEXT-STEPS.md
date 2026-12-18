@@ -60,15 +60,22 @@ It should print 1024.
    ```properties
    spring.ai.ollama.embedding.model=bge-m3
    ```
-3. **Copy the starter files:** `rag-starter/policy-wording.md` to `src/main/resources/`, and
-   `rag-starter/PolicyClauseIndex.java` to
-   `src/main/java/com/example/claims/repository/`.
+3. **Copy the starter files:** `rag-starter/policy-wording.md` to `src/main/resources/`,
+   `rag-starter/PolicyClauseIndex.java` to `src/main/java/com/example/claims/repository/`, and
+   `rag-starter/PolicyClause.java` to `src/main/java/com/example/claims/model/`.
 4. **Test the search alone first,** without Qwen. Write about 15 questions with the clause each should find, in English
    and Indonesian, and count how often it is in the top 3. If search is wrong, the agent can't be right.
 5. **Add a fifth tool** to `ClaimTools`, for example `findClauses(question)`, that returns the top 2 or 3 clauses.
    `ClaimTools` will need the `PolicyClauseIndex` passed in, like `PolicyRepository`.
-6. **Keep the facts in Java:** add the clause numbers and their exact text to `ClaimFacts`, taken from the store.
-   The officer must never see a clause as Qwen remembers it.
+6. **Keep the facts in Java:** the officer must never see a clause as Qwen remembers it, so take the clause numbers
+   and exact text from the store:
+   - In `findClauses`, save the clauses it returns in a field of `ClaimTools`, with a package-private getter such as
+     `getClauses()`.
+   - Add a `clauses` field to `ClaimFacts`.
+   - In `ClaimsAgent.handle()`, pass `tools.getClauses()` where the `ClaimFacts` is created.
+
+   Use the `model/PolicyClause` record for each clause. It's in `model` and not in `repository` because `ClaimFacts`
+   uses it, and `model` must not depend on `repository`.
 7. **Extend the tests:** add the expected clause to `eval-claims.json`, include a flood claim, and rerun all claims to
    check that nothing got worse.
 

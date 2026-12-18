@@ -11,8 +11,4 @@ import java.util.Set;
  */
 public record ClaimFacts(String policyNumber, PolicyStatus policyStatus, LocalDate incidentDate, String claimType,
         Set<DocumentType> uploadedDocuments, List<DocumentType> missingDocuments) {
-
-    public enum PolicyStatus {
-        ACTIVE, NOT_ACTIVE_ON_INCIDENT_DATE, NOT_FOUND, UNKNOWN_DATE_UNCLEAR
-    }
 }

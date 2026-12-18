@@ -6,8 +6,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
-import com.example.claims.model.ClaimFacts;
 import com.example.claims.model.DocumentType;
+import com.example.claims.model.PolicyStatus;
 import com.example.claims.repository.PolicyRepository;
 
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,7 @@ class ClaimToolsTests {
         assertThat(tools.checkPolicy("MV-20391", "1 January 2026")).startsWith("ERROR");
         assertThat(tools.checkPolicy("MV-20391", null)).startsWith("ERROR");
         tools.checkPolicy("MV-20391", "1 December 2026");
-        assertThat(tools.facts().incidentDate()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(tools.getIncidentDate()).isEqualTo(LocalDate.of(2026, 12, 1));
     }
 
     @Test
@@ -56,8 +56,12 @@ class ClaimToolsTests {
         assertThat(tools.submitForReview("POLICY_PROBLEM", "x")).contains("must be DATE_UNCLEAR");
         tools.draftMessage("Dear customer, on which date did this happen?");
         assertThat(tools.submitForReview("DATE_UNCLEAR", "x")).isEqualTo("SUBMITTED");
-        assertThat(tools.facts()).isEqualTo(new ClaimFacts("MV-20391",
-                ClaimFacts.PolicyStatus.UNKNOWN_DATE_UNCLEAR, null, null, Set.of(), null));
+        assertThat(tools.getPolicyNumber()).isEqualTo("MV-20391");
+        assertThat(tools.getPolicyStatus()).isEqualTo(PolicyStatus.UNKNOWN_DATE_UNCLEAR);
+        assertThat(tools.getIncidentDate()).isNull();
+        assertThat(tools.getClaimType()).isNull();
+        assertThat(tools.getUploaded()).isEmpty();
+        assertThat(tools.getMissingDocuments()).isNull();
     }
 
     @Test
@@ -94,8 +98,12 @@ class ClaimToolsTests {
         assertThat(tools.submitForReview("WAITING_FOR_DOCUMENTS", "x")).contains("draftMessage first");
         tools.draftMessage("Dear customer, please send the police report.");
         assertThat(tools.submitForReview("WAITING_FOR_DOCUMENTS", "x")).isEqualTo("SUBMITTED");
-        assertThat(tools.facts()).isEqualTo(new ClaimFacts("MV-20391", ClaimFacts.PolicyStatus.ACTIVE,
-                LocalDate.of(2026, 12, 5), "COLLISION", Set.of(DocumentType.PHOTOS), List.of(DocumentType.POLICE_REPORT)));
+        assertThat(tools.getPolicyNumber()).isEqualTo("MV-20391");
+        assertThat(tools.getPolicyStatus()).isEqualTo(PolicyStatus.ACTIVE);
+        assertThat(tools.getIncidentDate()).isEqualTo(LocalDate.of(2026, 12, 5));
+        assertThat(tools.getClaimType()).isEqualTo("COLLISION");
+        assertThat(tools.getUploaded()).containsExactly(DocumentType.PHOTOS);
+        assertThat(tools.getMissingDocuments()).containsExactly(DocumentType.POLICE_REPORT);
     }
 
     @Test

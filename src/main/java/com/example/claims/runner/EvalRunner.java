@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,8 +14,6 @@ import java.util.Set;
 
 import com.example.claims.model.AgentResult;
 import com.example.claims.model.ClaimFacts;
-import com.example.claims.model.DocumentType;
-import com.example.claims.model.ReviewStatus;
 import com.example.claims.service.ClaimsAgent;
 
 import org.slf4j.Logger;
@@ -34,11 +31,6 @@ import tools.jackson.databind.json.JsonMapper;
 public class EvalRunner implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(EvalRunner.class);
-
-    /** type and missing are null when they do not matter for the outcome, and are then not scored. */
-    record EvalCase(String group, String name, String text, Set<DocumentType> uploaded, String policy, ReviewStatus status, LocalDate date,
-            String type, Set<DocumentType> missing) {
-    }
 
     private final ClaimsAgent agent;
 

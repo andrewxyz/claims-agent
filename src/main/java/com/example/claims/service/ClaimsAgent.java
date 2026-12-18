@@ -9,6 +9,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.example.claims.model.AgentResult;
+import com.example.claims.model.AgentStep;
+import com.example.claims.model.ClaimFacts;
 import com.example.claims.model.DocumentType;
 import com.example.claims.repository.PolicyRepository;
 
@@ -85,7 +87,7 @@ public class ClaimsAgent {
         List<Message> messages = new ArrayList<>(List.of(
                 new SystemMessage(SYSTEM_PROMPT),
                 new UserMessage("<claim>\n" + claimText + "\n</claim>")));
-        List<AgentResult.Step> trace = new ArrayList<>();
+        List<AgentStep> trace = new ArrayList<>();
 
         for (int step = 1; step <= maxSteps && tools.review().isEmpty(); step++) {
             long asked = System.nanoTime();
@@ -96,7 +98,7 @@ public class ClaimsAgent {
 
             if (reply.getToolCalls().isEmpty()) {
                 log.info("[{}] no tool chosen ({}s): {}", step, modelSeconds, reply.getText());
-                trace.add(new AgentResult.Step(step, null, null, reply.getText(), modelSeconds));
+                trace.add(new AgentStep(step, null, null, reply.getText(), modelSeconds));
                 messages.add(new UserMessage("Continue with the next tool call. Finish with submitForReview."));
                 continue;
             }
@@ -105,15 +107,17 @@ public class ClaimsAgent {
             for (AssistantMessage.ToolCall call : reply.getToolCalls()) {
                 String result = run(byName.get(call.name()), call);
                 log.info("[{}] {} {} -> {} ({}s)", step, call.name(), call.arguments(), result, modelSeconds);
-                trace.add(new AgentResult.Step(step, call.name(), call.arguments(), result, modelSeconds));
+                trace.add(new AgentStep(step, call.name(), call.arguments(), result, modelSeconds));
                 results.add(new ToolResponseMessage.ToolResponse(call.id(), call.name(), result));
             }
             messages.add(ToolResponseMessage.builder().responses(results).build());
         }
 
-        ClaimTools.Review review = tools.review().orElse(null);
+        ClaimFacts facts = new ClaimFacts(tools.getPolicyNumber(), tools.getPolicyStatus(),
+                tools.getIncidentDate(), tools.getClaimType(), tools.getUploaded(), tools.getMissingDocuments());
+        Review review = tools.review().orElse(null);
         return new AgentResult(review == null ? null : review.status(),
-                tools.facts(), review == null ? null : review.summary(),
+                facts, review == null ? null : review.summary(),
                 tools.draft().orElse(null), trace, secondsSince(start));
     }
 
