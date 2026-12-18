@@ -1,0 +1,4 @@
+# Creates the "qwen-code" model this project uses: the same Qwen3 30B-A3B, with a 16k context window.
+# Run from the project folder:  ollama create qwen-code -f ollama/Modelfile
+FROM huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q3_K_M
+PARAMETER num_ctx 16384
